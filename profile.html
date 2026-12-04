@@ -1,0 +1,311 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>My Profile | AgriConnect</title>
+  <link rel="stylesheet" href="style.css">
+  <style>
+    .profile-section {
+      min-height: 85vh;
+      padding: 45px 15px;
+      background-color: #e8f5e9;
+    }
+
+    .profile-card {
+      background-color: #ffffff;
+      max-width: 600px;
+      margin: 0 auto;
+      padding: 32px;
+      border-radius: 14px;
+      box-shadow: 0 8px 25px rgba(0, 0, 0, 0.08);
+    }
+
+    .profile-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+      border-bottom: 1px solid #e5e7eb;
+      padding-bottom: 18px;
+      margin-bottom: 24px;
+    }
+
+    .profile-header h2 {
+      color: #1b5e20;
+      font-size: 1.6rem;
+    }
+
+    .user-email {
+      color: #6b7280;
+      font-size: 0.9rem;
+      margin-top: 4px;
+    }
+
+    .logout-btn {
+      background-color: #dc2626;
+      color: #ffffff;
+      border: none;
+      padding: 9px 18px;
+      border-radius: 8px;
+      font-weight: 600;
+      font-size: 0.9rem;
+      cursor: pointer;
+    }
+
+    .logout-btn:hover {
+      background-color: #b91c1c;
+    }
+
+    .profile-form {
+      display: flex;
+      flex-direction: column;
+      gap: 15px;
+    }
+
+    .profile-form label {
+      font-size: 0.85rem;
+      font-weight: 600;
+      color: #374151;
+      margin-bottom: -8px;
+    }
+
+    .profile-form input,
+    .profile-form select {
+      width: 100%;
+      padding: 12px 14px;
+      border: 1px solid #d1d5db;
+      border-radius: 8px;
+      font-size: 0.95rem;
+      font-family: inherit;
+    }
+
+    .profile-form input:focus,
+    .profile-form select:focus {
+      outline: none;
+      border-color: #2e7d32;
+    }
+
+    .save-btn {
+      background-color: #1b5e20;
+      color: #ffffff;
+      padding: 13px;
+      border: none;
+      border-radius: 8px;
+      font-size: 1rem;
+      font-weight: 600;
+      cursor: pointer;
+      margin-top: 8px;
+    }
+
+    .save-btn:hover {
+      background-color: #144a18;
+    }
+
+    .save-btn:disabled {
+      background-color: #9ca3af;
+      cursor: not-allowed;
+    }
+
+    .status-msg {
+      padding: 12px;
+      border-radius: 8px;
+      font-size: 0.9rem;
+      margin-bottom: 18px;
+      display: none;
+    }
+
+    .status-msg.success {
+      display: block;
+      background-color: #dcfce7;
+      color: #166534;
+      border: 1px solid #86efac;
+    }
+
+    .status-msg.error {
+      display: block;
+      background-color: #fee2e2;
+      color: #991b1b;
+      border: 1px solid #fca5a5;
+    }
+
+    .loading-text {
+      text-align: center;
+      color: #4b5563;
+      padding: 30px 0;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Navigation Bar -->
+  <header class="navbar">
+    <div class="container nav-content">
+      <a href="index.html" class="logo">Agri<span>Connect</span></a>
+      <nav class="nav-links">
+        <a href="index.html">Home</a>
+        <a href="profile.html">My Profile</a>
+      </nav>
+    </div>
+  </header>
+
+  <!-- Profile Section -->
+  <section class="profile-section">
+    <div class="profile-card">
+      <div id="loading" class="loading-text">Aapki profile load ho rahi hai...</div>
+
+      <div id="profile-content" style="display: none;">
+        <div class="profile-header">
+          <div>
+            <h2 id="display-name">Farmer Profile</h2>
+            <p id="display-email" class="user-email"></p>
+          </div>
+          <button id="logout-btn" class="logout-btn">Logout</button>
+        </div>
+
+        <div id="status-msg" class="status-msg"></div>
+
+        <form id="profile-form" class="profile-form">
+          <label for="full-name">Full Name</label>
+          <input type="text" id="full-name" required>
+
+          <label for="role">Role</label>
+          <select id="role" required>
+            <option value="farmer">Farmer (Kisan)</option>
+            <option value="teacher">Agriculture Expert / Teacher</option>
+            <option value="student">Student / Youth Learner</option>
+          </select>
+
+          <label for="country">Country</label>
+          <input type="text" id="country" value="India" required>
+
+          <label for="state">State</label>
+          <input type="text" id="state" placeholder="Jaise: Chhattisgarh" required>
+
+          <label for="district">District</label>
+          <input type="text" id="district" placeholder="Jaise: Sakti / Durg" required>
+
+          <label for="village">Village / Town</label>
+          <input type="text" id="village" placeholder="Apne gaon ya shahar ka naam" required>
+
+          <button type="submit" id="save-btn" class="save-btn">Save Profile Changes</button>
+        </form>
+      </div>
+    </div>
+  </section>
+
+  <!-- Supabase Library & Config -->
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="supabase-config.js"></script>
+
+  <script>
+    const loadingEl = document.getElementById("loading");
+    const contentEl = document.getElementById("profile-content");
+    const statusMsg = document.getElementById("status-msg");
+    const profileForm = document.getElementById("profile-form");
+    const logoutBtn = document.getElementById("logout-btn");
+
+    let currentUser = null;
+
+    function showStatus(text, type) {
+      statusMsg.textContent = text;
+      statusMsg.className = "status-msg " + type;
+    }
+
+    // Page khulte hi check karein ki user logged in hai ya nahi
+    async function loadProfile() {
+      const { data: { user }, error } = await supabaseClient.auth.getUser();
+
+      if (error || !user) {
+        // Agar login nahi hai toh auth page par bhej dein
+        window.location.href = "auth.html";
+        return;
+      }
+
+      currentUser = user;
+      document.getElementById("display-email").textContent = user.email;
+
+      // Database ke profiles table se data nikalein
+      const { data: profile, error: profileError } = await supabaseClient
+        .from("profiles")
+        .select("*")
+        .eq("id", user.id)
+        .maybeSingle();
+
+      if (profile) {
+        fillForm(profile);
+      } else {
+        // Agar pehli baar email verify karke login kiya hai, toh signup data se profile banayein
+        const meta = user.user_metadata || {};
+        const newProfile = {
+          id: user.id,
+          full_name: meta.full_name || "AgriConnect Member",
+          role: meta.role || "farmer",
+          country: meta.country || "India",
+          state: meta.state || "",
+          district: meta.district || "",
+          village: meta.village || ""
+        };
+
+        await supabaseClient.from("profiles").upsert(newProfile);
+        fillForm(newProfile);
+      }
+
+      loadingEl.style.display = "none";
+      contentEl.style.display = "block";
+    }
+
+    function fillForm(data) {
+      document.getElementById("display-name").textContent = data.full_name || "Farmer Profile";
+      document.getElementById("full-name").value = data.full_name || "";
+      document.getElementById("role").value = data.role || "farmer";
+      document.getElementById("country").value = data.country || "India";
+      document.getElementById("state").value = data.state || "";
+      document.getElementById("district").value = data.district || "";
+      document.getElementById("village").value = data.village || "";
+    }
+
+    // Profile Update karna
+    profileForm.addEventListener("submit", async function (e) {
+      e.preventDefault();
+      const saveBtn = document.getElementById("save-btn");
+      saveBtn.disabled = true;
+      saveBtn.textContent = "Saving...";
+
+      const updatedData = {
+        id: currentUser.id,
+        full_name: document.getElementById("full-name").value.trim(),
+        role: document.getElementById("role").value,
+        country: document.getElementById("country").value.trim(),
+        state: document.getElementById("state").value.trim(),
+        district: document.getElementById("district").value.trim(),
+        village: document.getElementById("village").value.trim()
+      };
+
+      const { error } = await supabaseClient
+        .from("profiles")
+        .upsert(updatedData);
+
+      if (error) {
+        showStatus("Update failed: " + error.message, "error");
+      } else {
+        document.getElementById("display-name").textContent = updatedData.full_name;
+        showStatus("Aapki profile successfully update ho gayi hai!", "success");
+      }
+
+      saveBtn.disabled = false;
+      saveBtn.textContent = "Save Profile Changes";
+    });
+
+    // Logout karna
+    logoutBtn.addEventListener("click", async function () {
+      await supabaseClient.auth.signOut();
+      window.location.href = "auth.html";
+    });
+
+    loadProfile();
+  </script>
+
+</body>
+</html>
