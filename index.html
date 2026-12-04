@@ -17,6 +17,7 @@
         <a href="#about">About</a>
         <a href="#features">Features</a>
         <a href="#contact">Contact</a>
+        <a href="auth.html" id="nav-auth-link" style="color: #1b5e20; font-weight: 700;">Login / Join</a>
       </nav>
     </div>
   </header>
@@ -32,7 +33,7 @@
       </p>
       <div class="hero-buttons">
         <a href="#features" class="btn btn-primary">Explore Features</a>
-        <a href="#contact" class="btn btn-secondary">Join the Pilot</a>
+        <a href="auth.html" id="hero-join-btn" class="btn btn-secondary">Join the Pilot</a>
       </div>
     </div>
   </section>
@@ -136,6 +137,25 @@
       <p class="footer-note">© 2026 AgriConnect. Built for Farmers, Starting from India.</p>
     </div>
   </footer>
+
+  <!-- Supabase Library & Smart Login Check -->
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="supabase-config.js"></script>
+  <script>
+    async function checkLoginStatus() {
+      const { data: { user } } = await supabaseClient.auth.getUser();
+      if (user) {
+        const navLink = document.getElementById("nav-auth-link");
+        navLink.textContent = "My Profile";
+        navLink.href = "profile.html";
+
+        const heroBtn = document.getElementById("hero-join-btn");
+        heroBtn.textContent = "Open My Profile";
+        heroBtn.href = "profile.html";
+      }
+    }
+    checkLoginStatus();
+  </script>
 
 </body>
 </html>
